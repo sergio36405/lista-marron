@@ -168,7 +168,7 @@ function armarVista() {
   const main = document.getElementById("main");
   if (vista === "lista") {
     main.innerHTML = `
-      <input id="buscar" type="search" placeholder="Buscar por nombre, DNI o escuela" value="${esc(q)}">
+      <input id="buscar" type="search" placeholder="Buscar por nombre, DNI, escuela o teléfono" value="${esc(q)}">
       <div class="contador" id="contador"></div>
       <div id="lista"></div>
       <button class="btn fab" id="bNuevo">+ Nuevo</button>`;
@@ -185,7 +185,7 @@ function armarVista() {
 function pintarLista() {
   const t = q.trim().toLowerCase();
   const res = !t ? afiliados : afiliados.filter(a =>
-    [a.nombre, a.dni, a.escuela].some(v => String(v || "").toLowerCase().includes(t)));
+    [a.nombre, a.dni, a.escuela, a.telefono].some(v => String(v || "").toLowerCase().includes(t)));
   const nAfi = afiliados.filter(a => a.afiliado === true).length;
   document.getElementById("contador").textContent =
     `${res.length} de ${afiliados.length} personas · ${nAfi} afiliadas`.replace(" · ", ", ");
@@ -198,11 +198,12 @@ function pintarLista() {
     <div class="card" data-id="${esc(a.id)}">
       <div class="nombre">${esc(a.nombre)}</div>
       <div class="meta">${esc(a.escuela)}${a.turno ? " — turno " + esc(a.turno.toLowerCase()) : ""}${a.dni ? " — DNI " + esc(a.dni) : ""}</div>
+      ${a.telefono ? `<div class="meta">Tel: <a href="tel:${esc(a.telefono.replace(/[^0-9+]/g, ""))}" style="color:var(--acento)">${esc(a.telefono)}</a></div>` : ""}
       <span class="tag ${a.afiliado ? "si" : "no"}">${a.afiliado ? "Afiliado" : "No afiliado"}</span>
       ${a.situacion ? `<span class="tag">${esc(a.situacion)}</span>` : ""}
       ${a.voto ? `<span class="tag">Voto: ${esc(a.voto)}</span>` : ""}
     </div>`).join("");
-  cont.querySelectorAll("[data-id]").forEach(c => c.onclick = () => abrirForm(afiliados.find(a => a.id === c.dataset.id)));
+  cont.querySelectorAll("[data-id]").forEach(c => c.onclick = e => { if (e.target.closest("a")) return; abrirForm(afiliados.find(a => a.id === c.dataset.id)); });
 }
 
 /* ---------- Formulario ---------- */
@@ -222,6 +223,7 @@ function abrirForm(a) {
       <label>Escuela<input name="escuela" required value="${esc(a.escuela)}"></label>
       <label>Turno<select name="turno">${opciones(TURNOS, a.turno, "Elegir turno")}</select></label>
       <label>DNI<input name="dni" inputmode="numeric" pattern="[0-9]*" value="${esc(a.dni)}"></label>
+      <label>Teléfono de contacto<input name="telefono" type="tel" inputmode="tel" value="${esc(a.telefono)}"></label>
       <label>¿Está afiliado con nosotros?
         <select name="afiliado"><option value="no" ${a.afiliado ? "" : "selected"}>No</option><option value="si" ${a.afiliado ? "selected" : ""}>Sí</option></select></label>
       <label>Situación laboral<select name="situacion">${opciones(SITUACIONES, a.situacion, "Elegir situación")}</select></label>
@@ -243,7 +245,7 @@ function abrirForm(a) {
     const err = document.getElementById("fErr");
     if (dup && !confirm(`Ya hay alguien cargado con ese DNI: ${dup.nombre}. ¿Guardar igual?`)) return;
     const datos = {
-      nombre: f.get("nombre").trim(), escuela: f.get("escuela").trim(), turno: f.get("turno"), dni,
+      nombre: f.get("nombre").trim(), escuela: f.get("escuela").trim(), turno: f.get("turno"), dni, telefono: f.get("telefono").trim(),
       afiliado: f.get("afiliado") === "si", situacion: f.get("situacion"),
       intereses: f.get("intereses").trim(), voto: f.get("voto"), notas: f.get("notas").trim(),
       actualizadoPor: me.nombre || "", actualizadoEn: serverTimestamp()
